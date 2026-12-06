@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Raw tables loaded by ingestion/generate_and_load_pharma.py
+    tables:
+      - name: product_master
+      - name: counter_sales
+      - name: cart_orders
+      - name: internal_vouchers
+      - name: daily_branch_stock

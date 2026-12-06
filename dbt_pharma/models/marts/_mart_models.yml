@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: dim_products
+    columns:
+      - name: product_code
+        tests: [unique, not_null]
+
+  - name: fct_branch_sales
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [sale_date, branch_id, product_code]
+    columns:
+      - name: sales_amount
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between: {min_value: 0}
+
+  - name: fct_cart_efficiency
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [metric_date, requesting_branch, supplying_branch]
+      # los orders se reparten exactamente entre los tres estados
+      - dbt_utils.expression_is_true:
+          expression: "accepted_orders + rejected_no_stock_orders + cancelled_timeout_orders = total_orders"
+    columns:
+      - name: acceptance_rate
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between: {min_value: 0, max_value: 1}
+      - name: ghost_stock_rejection_rate
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between: {min_value: 0, max_value: 1}
+      - name: avg_wait_minutes
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between: {min_value: 0, max_value: 60}
+      - name: total_orders
+        tests:
+          - dbt_utils.accepted_range: {min_value: 1}
+
+  - name: mart_counter_traffic_light
+    description: "Latest-day snapshot: ghost-stock score and recommended action for the seller."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [branch_id, product_code]
+    columns:
+      - name: ghost_stock_score
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between: {min_value: 0, max_value: 100}
+      - name: reliability_level
+        tests:
+          - accepted_values:
+              values: ['🔴 PROBABLE GHOST STOCK', '🟡 MEDIUM RISK (CRITICAL ZONE)', '🟢 RELIABLE STOCK', '⚪ NO STOCK IN SYSTEM']
+
+  - name: mart_audit_and_pending_vouchers
+    columns:
+      - name: item_type
+        tests:
+          - accepted_values: {values: ['PENDING_VOUCHER', 'SALE_WITHOUT_VOUCHER', 'PHYSICAL_COUNT']}
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "priority_rank <= 15"
+          where: "item_type = 'PHYSICAL_COUNT'"
+      - dbt_utils.expression_is_true:
+          expression: "hours_open > 24"
+          where: "item_type = 'PENDING_VOUCHER'"

@@ -1,0 +1,33 @@
+name: dbt_pharma
+version: "1.0.0"
+config-version: 2
+profile: dbt_pharma
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Reference "now" of the synthetic dataset (reproducible). For real production use:
+  #   dbt build --vars '{as_of_ts: null}'  -> uses current_timestamp.
+  as_of_ts: "2026-12-06 00:00:00"
+  lookback_days: 3                    # reprocessing window of the incremental models
+  history_window_days: 60           # history needed by the window functions
+  voucher_validity_days: 45   # after N days an open voucher is assumed to be regularized by a physical count
+  voucher_audit_window_days: 90
+
+seeds:
+  dbt_pharma:
+    +schema: analytics
+
+models:
+  dbt_pharma:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: incremental
+    marts:
+      +materialized: table

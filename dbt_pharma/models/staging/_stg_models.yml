@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: stg_products
+    columns:
+      - name: product_code
+        tests: [unique, not_null]
+      - name: rotation_category
+        tests:
+          - accepted_values: {values: ['high', 'medium', 'low']}
+      - name: active_ingredient
+        tests: [not_null]
+      - name: unit_price
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, inclusive: false}
+
+  - name: stg_daily_stock
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [snapshot_date, branch_id, product_code]
+    columns:
+      - name: branch_id
+        tests:
+          - relationships: {to: ref('dim_branches'), field: branch_id}
+      - name: product_code
+        tests:
+          - relationships: {to: ref('stg_products'), field: product_code}
+      - name: theoretical_stock
+        tests: [not_null]
+
+  - name: stg_sales
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values: {values: ['invoiced', 'voided']}
+      - name: sale_type
+        tests:
+          - accepted_values: {values: ['private', 'health_insurance']}
+      - name: quantity
+        tests:
+          - dbt_utils.accepted_range: {min_value: 1}
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "not is_pickup_other_branch or (pickup_branch_id is not null and pickup_branch_id <> branch_id)"
+
+  - name: stg_cart_orders
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values: {values: ['accepted', 'rejected_no_stock', 'cancelled_timeout']}
+      - name: response_time_minutes
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "requesting_branch <> supplying_branch"
+
+  - name: stg_internal_vouchers
+    columns:
+      - name: voucher_id
+        tests: [unique, not_null]
+      - name: sale_ticket_id
+        tests:
+          - not_null
+          - relationships: {to: ref('stg_sales'), field: ticket_id}
+      - name: cart_order_id
+        tests:
+          - relationships: {to: ref('stg_cart_orders'), field: order_id}
+      - name: voucher_status
+        tests:
+          - accepted_values: {values: ['closed', 'pending_close']}
+      - name: hours_open
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "(voucher_status = 'closed') = (closed_at is not null)"

@@ -1,0 +1,6 @@
+branch_id,branch_name,zone,transfer_min_b1,transfer_min_b2,transfer_min_b3,transfer_min_b4,transfer_min_b5
+1,Downtown,City Center,0,12,15,10,18
+2,North,North Zone,12,0,28,20,18
+3,South,South Zone,15,28,0,18,25
+4,East,East Zone,10,20,18,0,30
+5,West,West Zone,18,18,25,30,0

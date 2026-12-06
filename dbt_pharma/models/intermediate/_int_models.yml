@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: int_voucher_reconciliation
+    description: "Cross-branch pickup sales matched against their internal voucher and cart order."
+    columns:
+      - name: ticket_id
+        tests: [unique, not_null]
+      - name: classification
+        tests:
+          - accepted_values:
+              values: ['balanced_ok', 'voucher_pending_close', 'sale_without_voucher']
+      - name: sale_amount
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0, inclusive: false}
+
+  - name: int_stock_rotation_metrics
+    description: "Daily metrics per branch x product using window functions (rotation, rejections, vouchers)."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [snapshot_date, branch_id, product_code]
+    columns:
+      - name: estimated_real_stock
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: cart_rejections_last_15d
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: units_committed_pending_vouchers
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}
+      - name: days_since_last_sale
+        tests:
+          - dbt_utils.accepted_range: {min_value: 0}

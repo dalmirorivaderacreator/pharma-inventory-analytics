@@ -1,0 +1,9 @@
+.venv/
+data/*.duckdb
+data/*.duckdb.wal
+dbt_pharma/target/
+dbt_pharma/dbt_packages/
+dbt_pharma/logs/
+__pycache__/
+*.pyc
+dbt_pharma/.user.yml

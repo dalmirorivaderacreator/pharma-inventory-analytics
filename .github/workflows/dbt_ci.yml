@@ -1,0 +1,27 @@
+name: dbt CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Generate test data (seed=42)
+        run: python ingestion/generate_and_load_pharma.py
+      - name: dbt deps
+        working-directory: dbt_pharma
+        run: dbt deps
+      - name: dbt build (incremental models + tests)
+        working-directory: dbt_pharma
+        run: dbt build
+      - name: Second incremental run (idempotency)
+        working-directory: dbt_pharma
+        run: dbt build --exclude "resource_type:seed"
